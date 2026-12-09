@@ -144,8 +144,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.24.3',APP_DATE='08/12/2026';
+const APP_VERSION='2.24.4',APP_DATE='09/12/2026';
 const CHANGELOG=[
+ ['2.24.4','09/12/2026',['Séance en pause oubliée : le compteur de séance repart maintenant tout seul dès que tu valides une série, lances un chrono de tenue ou un chrono de rest-pause. Plus de séance enregistrée avec une durée trop courte parce que la pause n’a pas été levée']],
  ['2.24.3','08/12/2026',['Gilet lesté : sur les exercices au poids du corps (PDC, TRX, tractions, dips), cocher « Gilet » multiplie maintenant le coefficient par 1,15 — le volume et la meilleure série en tiennent compte. Valeur réglable dans Réglages (« Coefficient avec gilet »)']],
  ['2.24.2','08/12/2026',['Nouvel équipement : gilet lesté (10 kg par défaut, réglable dans Réglages) — à cocher dans les équipements de chaque lieu, déjà coché pour la maison. Quand le lieu en dispose, une case « Gilet +10 » apparaît sur les exercices au poids du corps, TRX, tractions, dips et tenues chronométrées ; la série est alors marquée 🦺+10kg dans la séance et l’historique','Correctif : les reps de rest-pause n’étaient plus affichées dans le récapitulatif des séries (v2.24.1)','Correctif : les tenues chronométrées au poids du corps étaient préremplies avec « 1 kg » de lest — le champ est maintenant vide par défaut']],
  ['2.24.1','06/12/2026',['Rest-pause : quand la case est cochée, un champ « + reps RP » apparaît directement sur la ligne de l’exercice (avec un bouton ⚡ pour lancer le chrono de rest-pause). Tu saisis les reps supplémentaires tout de suite — plusieurs reprises possibles : « 3+2 » — sans attendre la fin du tour ou du bloc. Champ laissé vide = ancien fonctionnement (chrono puis saisie après validation)']],
@@ -621,7 +622,7 @@ function blockCard(b,bi){
 }
 V.workout=()=>{
   const a=db.active;if(!a){S.view='home';return V.home()}
-  let h=`<div class="card hl"><div class="row sb"><div><div class="k">${a.past?'📝 Séance déjà faite — saisie':'Séance en cours'}</div><h2>${esc(a.name)}</h2><div class="sm muted">${a.past?`📅 ${esc(fmtDateLong(a.start))} · durée ${fmtDur(a.past.dur*60)} <button class="link xs" data-a="pastEdit">modifier</button>`:`${a.pauseAt?'⏸':'⏳'} <span id="elapsed" ${a.pauseAt?'style="opacity:.6"':''}>${fmtTime(actSec(a))}</span> <button class="chip" data-a="sessPause" style="padding:2px 10px;margin-left:6px">${a.pauseAt?'▶ Reprendre':'⏸ Pause'}</button>${!a.blocks.some(b=>b.log.length)?'<button class="chip" data-a="sessReset" style="padding:2px 10px;margin-left:4px" title="Remettre le compteur à zéro">↺ 0:00</button>':''}${a.pauseAt?'<div class="xs" style="color:var(--ac)">Séance en pause : le compteur est arrêté</div>':''}`}</div></div><div class="col"><button class="btn" data-a="finish">${a.past?'Enregistrer ✓':'Terminer ✓'}</button><button class="btn ghost sm" data-a="abandon">Abandonner</button></div></div></div>`;
+  let h=`<div class="card hl"><div class="row sb"><div><div class="k">${a.past?'📝 Séance déjà faite — saisie':'Séance en cours'}</div><h2>${esc(a.name)}</h2><div class="sm muted">${a.past?`📅 ${esc(fmtDateLong(a.start))} · durée ${fmtDur(a.past.dur*60)} <button class="link xs" data-a="pastEdit">modifier</button>`:`${a.pauseAt?'⏸':'⏳'} <span id="elapsed" ${a.pauseAt?'style="opacity:.6"':''}>${fmtTime(actSec(a))}</span> <button class="chip" data-a="sessPause" style="padding:2px 10px;margin-left:6px">${a.pauseAt?'▶ Reprendre':'⏸ Pause'}</button>${!a.blocks.some(b=>b.log.length)?'<button class="chip" data-a="sessReset" style="padding:2px 10px;margin-left:4px" title="Remettre le compteur à zéro">↺ 0:00</button>':''}${a.pauseAt?'<div class="xs pnote" style="color:var(--ac)">Séance en pause : le compteur est arrêté. Il repartira tout seul dès que tu valides une série ou lances un chrono de tenue.</div>':''}`}</div></div><div class="col"><button class="btn" data-a="finish">${a.past?'Enregistrer ✓':'Terminer ✓'}</button><button class="btn ghost sm" data-a="abandon">Abandonner</button></div></div></div>`;
   if(a.mode&&(a.mode.reps||a.mode.struct==='eq'))h+=`<div class="card" style="border-color:var(--ac2);padding:10px 14px"><span class="sm">🎯 Mode <b>${esc(a.mode.name)}</b> · séries ${a.mode.struct==='eq'?'égales':'dégressives'} · charges calculées depuis le 1RM estimé</span></div>`;
   if(a.resume){const R=a.resume;h+=`<div class="card" style="border-color:var(--ok)"><div class="row sb"><b>🔄 Reprise après ${gapTxt(R.gap)} sans séance</b><span class="tag on">séance ${R.lvl}/${R.n}</span></div><div class="sm" style="margin-top:6px">Charges pré-remplies à <b>−${R.pct} %</b> par rapport à avant la pause${R.lvl>1?' (2ᵉ séance : demi-réduction)':''}. Rest-pause décoché par défaut : arrête plutôt 1 ou 2 reps avant l’échec. Les élastiques ne sont pas réduits automatiquement : prends un cran en dessous si besoin.</div><div class="xs muted" style="margin-top:4px">Cette séance sera marquée « reprise » et ne servira pas de référence de comparaison pour les séances normales.</div><button class="btn ghost sm" data-a="resumeOff" style="margin-top:8px">Désactiver le mode reprise pour cette séance</button></div>`}
   const cur=a.blocks.findIndex(x=>x.log.length<x.sets),pr=a.pendingRP?a.pendingRP.bi:-1;let main='',side='';
@@ -634,7 +635,7 @@ V.workout=()=>{
 A.resumeSkip=()=>{const p=db.sessions[db.sessions.length-1];if(!p)return;db.settings.resumeSkip=p.id;save();render();toast('Mode reprise ignoré : charges normales à la prochaine séance')};
 A.resumeOff=()=>{db.active.resume=null;save();render();toast('Mode reprise désactivé')};
 A.validate=el=>{
-  const bi=+el.dataset.bi,a=db.active,b=a.blocks[bi],round=[];
+  autoResume();const bi=+el.dataset.bi,a=db.active,b=a.blocks[bi],round=[];
   const rpItems=[];
   for(let ii=0;ii<b.items.length;ii++){const it=b.items[ii];const rv=$(`#r-${bi}-${ii}`).value;if(rv===''||+rv<=0){round.push(null);continue}
     const lEl=$(`#l-${bi}-${ii}`),bEl=$(`#l-${bi}-${ii}b`);round.push({exId:it.exId,reps:+rv,load:lEl&&lEl.value!==''?+lEl.value:0,band:bEl?bEl.value:'',rp:[],...($(`#flc-${bi}-${ii}`)?.checked?{fail:true}:{}),...($(`#vsc-${bi}-${ii}`)?.checked&&vestKg()>0?{vest:vestKg(),...(isBW(exById(it.exId)||{})&&(exById(it.exId)||{}).mode!=='time'?{vc:vestCoef()}:{})}:{})});if($(`#rpc-${bi}-${ii}`)?.checked){const xr=($(`#rpi-${bi}-${ii}`)?.value||'').split(/\D+/).map(Number).filter(v=>v>0);if(xr.length)round[ii].rp=xr;else rpItems.push(ii)}}
@@ -658,7 +659,7 @@ A.woItemDel=el=>{const a=db.active,bi=+el.dataset.bi,ii=+el.dataset.ii,b=a&&a.bl
   S.open={};S.doneOpen={};save();render();try{const nx=$('#tnext');if(T.running&&nx&&T.label!=='manuel'&&T.label!=='Transition'){const h=nextUpHtml();nx.innerHTML=h;nx.hidden=!h}}catch(_){}toast('✕ '+nm+' retiré')})};
 A.doneTg=el=>{S.doneOpen=S.doneOpen||{};const bi=+el.dataset.bi;S.doneOpen[bi]=!S.doneOpen[bi];render()};
 A.doneFold=el=>{db.settings.doneFold=el.dataset.v==='1';S.doneOpen={};save();render()};
-A.holdT=el=>{const bi=+el.dataset.bi,ii=+el.dataset.ii,b=db.active.blocks[bi],it=b.items[ii],ri=b.log.length;const t=+firstNum(tgtFor(it,ri))||30;const inp=$(`#r-${bi}-${ii}`);if(inp&&!inp.value)inp.value=t;const nm=exById(it.exId)?.name||'',prep=+(db.settings.holdPrep??5);if(prep>0){startTimer(prep,'Mise en place… '+nm);T.chain={sec:t,label:'Maintien ⏱ '+nm}}else startTimer(t,'Maintien ⏱ '+nm)};
+A.holdT=el=>{autoResume();const bi=+el.dataset.bi,ii=+el.dataset.ii,b=db.active.blocks[bi],it=b.items[ii],ri=b.log.length;const t=+firstNum(tgtFor(it,ri))||30;const inp=$(`#r-${bi}-${ii}`);if(inp&&!inp.value)inp.value=t;const nm=exById(it.exId)?.name||'',prep=+(db.settings.holdPrep??5);if(prep>0){startTimer(prep,'Mise en place… '+nm);T.chain={sec:t,label:'Maintien ⏱ '+nm}}else startTimer(t,'Maintien ⏱ '+nm)};
 A.toggleBlk=el=>{S.open=S.open||{};S.open[+el.dataset.bi]=!S.open[+el.dataset.bi];render()};
 A.addRound=el=>{db.active.blocks[+el.dataset.bi].sets++;save();render()};
 /* addExToWorkout : voir sélecteur d'exercices */
@@ -1095,6 +1096,7 @@ A.resumeCh=el=>{S.opt.noResume=!el.checked;modal(optsHtml())};
 A.resumeOn=()=>{delete db.settings.resumeSkip;S.opt.noResume=false;save();modal(optsHtml())};
 
 const actSec=a=>Math.max(0,((a.pauseAt||Date.now())-a.start-(a.pausedMs||0))/1000);
+function autoResume(){const a=db.active;if(!a||a.past||!a.pauseAt)return;a.pausedMs=(a.pausedMs||0)+Date.now()-a.pauseAt;a.pauseAt=null;wake(true);save();{const pb=$('[data-a=sessPause]');if(pb){pb.textContent='⏸ Pause';const n=pb.parentNode.querySelector('.pnote');if(n)n.remove()}const e=$('#elapsed');if(e)e.style.opacity=''}toast('▶ Séance reprise automatiquement : le compteur tourne à nouveau')}
 A.sessPause=()=>{const a=db.active;if(!a)return;if(a.pauseAt){a.pausedMs=(a.pausedMs||0)+Date.now()-a.pauseAt;a.pauseAt=null;wake(true);toast('▶ Séance reprise')}else{a.pauseAt=Date.now();if(T.running&&!T.paused)A.tPause();toast('⏸ Séance en pause')}save();render()};
 A.sessReset=()=>{const a=db.active;if(!a||a.blocks.some(b=>b.log.length))return;a.start=Date.now();a.pausedMs=0;a.pauseAt=null;save();render();toast('Compteur remis à zéro')};
 
@@ -1123,7 +1125,7 @@ A.editSetOk=()=>{const E=S.edSet,a=db.active;if(!E||!a)return;const b=a.blocks[E
  b.log[E.ri][E.ii]=st;save();closeModal();render();toast('✓ Corrigé')};
 A.editSetDel=()=>{const E=S.edSet,a=db.active;if(!E||!a)return;const b=a.blocks[E.bi];b.log[E.ri][E.ii]=null;if(!b.log[E.ri].some(Boolean))b.log.splice(E.ri,1);save();closeModal();render();toast('Valeur effacée')};
 
-A.rpT=el=>startTimer(+el.dataset.s||db.settings.rpSec,'Rest-pause ⚡');
+A.rpT=el=>{autoResume();startTimer(+el.dataset.s||db.settings.rpSec,'Rest-pause ⚡')};
 A.transT=el=>{S.transNx=el.dataset.ex;startTimer(+db.settings.transSec||25,'Transition')};
 
 /* ================= Séance conseillée (générateur) ================= */
