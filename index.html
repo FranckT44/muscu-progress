@@ -54,6 +54,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);border-color
 .hint{color:var(--ok)}
 .rpx{color:var(--ac2);font-weight:600}
 table.log{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}table.log td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
+.crvG{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.crvC{margin:0;padding:10px 10px 4px}.crvN{font-weight:700;font-size:15px;margin-bottom:2px}.crvH{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
 tr.recrow td{background:rgba(229,72,77,.30);border-top-color:#e5484d;border-bottom:1px solid #e5484d}tr.recrow td:first-child{box-shadow:inset 4px 0 0 #e5484d}.recl{color:var(--tx);background:rgba(229,72,77,.16);border-left:3px solid #e5484d;border-radius:6px;padding:4px 8px;margin:4px 0;line-height:1.45}.recl .rpx,.recl .vsx,.recl .flx{font-size:inherit}
 .rectag{font-size:11px;font-weight:700;color:#fff;background:#e5484d;border-radius:6px;padding:1px 6px;display:inline-block;margin-top:3px}
 table.log.cur{font-size:16px;font-weight:600;line-height:1.3;background:color-mix(in srgb,var(--ac) 9%,transparent);border-radius:10px;margin:10px 0}table.log.cur td{padding:9px 3px}table.log.cur td:first-child{padding-left:8px}table.log.cur td:first-child{color:var(--ac);font-weight:700;white-space:nowrap}table.log.cur .muted{font-weight:500}table.log.cur .edp{font-size:13px}table.log.cur tr:first-child td{border-top:0}
@@ -99,7 +100,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{text-align:
 [hidden]{display:none!important}
 body.fs-l{zoom:1.1}body.fs-xl{zoom:1.2}
 .mus{display:inline-block;font-size:12px;font-weight:600;color:var(--ac2);background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.35);border-radius:6px;padding:2px 7px;margin:4px 0 2px}
-.seg.big{padding:4px;gap:4px;margin-bottom:14px}.seg.big button{padding:10px 4px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent}.seg.big button:not(.on){border-color:var(--line);background:var(--card)}.seg.big button b{font-size:22px;font-weight:400}.seg button{min-width:0}.seg.big button{font-size:clamp(11px,3.4vw,15px);overflow:hidden}
+.seg.big{padding:4px;gap:4px;margin-bottom:14px}.seg.big button{padding:10px 4px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent}.seg.big button:not(.on){border-color:var(--line);background:var(--card)}.seg.big button b{font-size:22px;font-weight:400}.seg button{min-width:0}.seg.big button{font-size:clamp(10px,2.75vw,15px);overflow:hidden;padding-left:2px;padding-right:2px;letter-spacing:-.01em}
 .fh{display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}.fh .k{margin:0}.fh .fa{color:var(--ac);font-size:18px;padding:0 2px 0 12px}
 .gh .fa,.sgh .fa{display:inline-block;width:24px;color:var(--ac)}
 .gh{cursor:pointer;user-select:none;font-size:22px;font-weight:800;color:var(--tx);margin:22px 0 10px;padding:4px 0 6px 12px;border-left:5px solid var(--ac);letter-spacing:.01em;break-after:avoid}.gh .muted{font-size:15px;font-weight:600}
@@ -148,8 +149,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.27.2',APP_DATE='20/12/2026';
+const APP_VERSION='2.28.0',APP_DATE='20/12/2026';
 const CHANGELOG=[
+ ['2.28.0','20/12/2026',['Progrès : nouvel onglet « 📈 Courbes » — pour chaque exercice, seulement son nom et la courbe de sa progression depuis la première séance enregistrée, classés par groupe musculaire. Deux vues : meilleure série (1RM estimé, reps ou secondes) ou volume par séance. Toucher une courbe ouvre le détail de l’exercice. Les séances de récupération à 70 % ne sont pas tracées']],
  ['2.27.2','20/12/2026',['Charges : tout est désormais au pas de 0,5 (kg ou plaques). Les charges pré-remplies et calculées sont arrondies au demi le plus proche, et une valeur saisie comme 13,75 est arrondie automatiquement (ici à 14). L’historique déjà enregistré n’est pas modifié']],
  ['2.27.1','20/12/2026',['Programme allégé : les fentes et le hip hinge alternent maintenant d’une séance à l’autre. Le WO 1 allégé garde le hip hinge et reçoit le leg extension ; les fentes passent dans le WO 2 allégé']],
  ['2.27.0','20/12/2026',['Nouveau programme « WO 1 / WO 2 allégé » : 10 exercices × 3 tours par séance au lieu de 15 (30 séries, environ 70–75 min), mêmes groupes musculaires, aucun exercice commun entre les deux séances, tractions supination pour les biceps en WO 2. L’ancien programme WO 1 / WO 2 est conservé mais désactivé (réactivable dans Programmes)','Structure « 2 × échec + RP » : en mode Normal, les charges sont maintenant calculées pour des séries courtes (8 reps visées par défaut, 6 ou 10 au choix au démarrage) au lieu de reprendre les charges habituelles, trop légères pour l’échec']],
@@ -413,9 +415,9 @@ const kpi=(l,v,d='')=>`<div class="kpi"><div class="kv">${v}</div><div class="kl
 function exOptions(sel){const g={},cc=isCali(S.draft)||isCali(exById(sel));db.exercises.filter(e=>isCali(e)===cc).forEach(e=>(g[e.muscle]=g[e.muscle]||[]).push(e));return Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(m=>`<optgroup label="${esc(m)}">${g[m].sort((a,b)=>a.name.localeCompare(b.name)).map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}
 const bandOptions=sel=>db.settings.bands.map(b=>`<option value="${esc(b.name)}" ${b.name===sel?'selected':''}>${esc(b.name)} (${fmtNum(b.kg)} kg)</option>`).join('');
 const restOptions=sel=>[...new Set([...db.settings.timers,+sel].filter(x=>x>0))].sort((a,b)=>a-b).map(s=>`<option value="${s}" ${s===+sel?'selected':''}>${fmtDur(s)}</option>`).join('');
-function chart(pts,fmt=fmtNum){
+function chart(pts,fmt=fmtNum,H0=170){
   if(pts.length<2)return '<p class="xs muted">La courbe apparaîtra dès la 2ᵉ séance.</p>';
-  const W=340,H=170,L=42,R=10,T=12,B=24;const ys=pts.map(p=>p.y);let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.12;const pos=Math.min(...ys)>=0;mn-=pd;mx+=pd;if(pos&&mn<0)mn=0;
+  const W=340,H=H0,L=42,R=10,T=12,B=24;const ys=pts.map(p=>p.y);let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.12;const pos=Math.min(...ys)>=0;mn-=pd;mx+=pd;if(pos&&mn<0)mn=0;
   const x=i=>L+(W-L-R)*i/(pts.length-1),y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));let g='';
   for(let k=0;k<=3;k++){const v=mn+(mx-mn)*k/3;g+=`<line class="gr" x1="${L}" x2="${W-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${L-5}" y="${(y(v)+3).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`}
   const d=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join('');
@@ -804,9 +806,9 @@ A.sessExOpen=el=>{S.sessOpen=S.sessOpen||{};S.sessOpen[el.dataset.id]=!S.sessOpe
 A.delSession=el=>ask('Supprimer définitivement cette séance ?','Supprimer').then(ok=>{if(ok){db.sessions=db.sessions.filter(s=>s.id!==el.dataset.id);save();go('progress')}});
 
 /* ================= Progrès ================= */
-V.progress=()=>{const tabs=[['hist','Historique'],['ex','Exercices'],['mus','Muscles'],['prog','Programme']];
-  const ic={hist:'📜',ex:'🏋️',mus:'💪',prog:'📋'};let h=`<div class="seg big">${tabs.map(([k,l])=>`<button class="${S.ptab===k?'on':''}" data-a="ptab" data-v="${k}"><b>${ic[k]}</b>${l}</button>`).join('')}</div>`;
-  return h+(S.ptab==='ex'?exProgView():S.ptab==='prog'?progBilanView():S.ptab==='mus'?musView():histView())};
+V.progress=()=>{const tabs=[['hist','Historique'],['crv','Courbes'],['ex','Exercices'],['mus','Muscles'],['prog','Programme']];
+  const ic={hist:'📜',crv:'📈',ex:'🏋️',mus:'💪',prog:'📋'};let h=`<div class="seg big">${tabs.map(([k,l])=>`<button class="${S.ptab===k?'on':''}" data-a="ptab" data-v="${k}"><b>${ic[k]}</b>${l}</button>`).join('')}</div>`;
+  return h+(S.ptab==='crv'?curvesView():S.ptab==='ex'?exProgView():S.ptab==='prog'?progBilanView():S.ptab==='mus'?musView():histView())};
 function musCredits(st){const ex=exById(st.exId);if(!ex)return [];const out=[[ex.muscle,ex.sub||'',1]];const w=+db.settings.secW||0;if(w)(ex.sec||[]).forEach(s=>{const [g,sb]=s.split('|');out.push([g,sb||'',w])});return out}
 function musView(){
   if(!SES().length)return '<div class="card muted">Pas encore de séance.</div>';
@@ -844,6 +846,18 @@ function exPickOpts(ids,id){const q=norm0(S.pq||'').trim(),ws=q.split(/\s+/).fil
  const g={};L.forEach(e=>(g[e.muscle||'Autres']=g[e.muscle||'Autres']||[]).push(e));S.pexCount=L.length;
  return (L.some(e=>e.id===id)?'':`<option value="" selected>— ${L.length?L.length+' résultat'+(L.length>1?'s':'')+' : choisis un exercice':'aucun exercice trouvé'} —</option>`)+Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(m=>`<optgroup label="${esc(m)}">${g[m].sort((a,b)=>a.name.localeCompare(b.name)).map(e=>`<option value="${e.id}" ${e.id===id?'selected':''}>${esc(e.name)}${e.sub?' · '+esc(e.sub):''}</option>`).join('')}</optgroup>`).join('')}
 function exPickFill(){const sel=$('#pexSel');if(!sel)return;sel.innerHTML=exPickOpts(S.pexIds||[],S.pex);const n=$('#pexN');if(n)n.textContent=(S.pq||'').trim()?S.pexCount+' / '+(S.pexIds||[]).length:''}
+function curvesView(){
+  const ses=SES().filter(s=>!(s.resume&&s.resume.rec)),ids=[...new Set(ses.flatMap(exIdsOf))].filter(exById);
+  if(!ids.length)return '<div class="card muted">Termine une première séance pour voir tes courbes de progression.</div>';
+  const M=S.crvM==='vol'?'vol':'best',one=[],G={};
+  ids.forEach(id=>{const ex=exById(id),pts=ses.filter(s=>exSets(s,id).length).map(s=>{const st=exStats(exSets(s,id),id);return {label:fmtShort(s.start),y:M==='vol'?st.volume:st.best}});if(pts.length<2){one.push(ex.name);return}(G[ex.muscle]=G[ex.muscle]||[]).push({ex,pts})});
+  const ms=[...GROUPS(),...Object.keys(G).filter(m=>!GROUPS().includes(m))].filter(m=>G[m]);
+  let h=`<div class="chips" style="margin:2px 0 10px"><button class="chip ${M==='best'?'on':''}" data-a="crvM" data-v="best">Meilleure série</button><button class="chip ${M==='vol'?'on':''}" data-a="crvM" data-v="vol">Volume par séance</button></div>`;
+  ms.forEach(m=>{h+=`<h3 class="crvH">${esc(m)}</h3><div class="crvG">${G[m].sort((a,b)=>a.ex.name.localeCompare(b.ex.name)).map(x=>`<div class="card crvC tap" data-a="crvOpen" data-id="${x.ex.id}"><div class="crvN">${esc(x.ex.name)}</div>${chart(x.pts,fmtNum,118)}</div>`).join('')}</div>`});
+  if(!ms.length)h+='<div class="card muted">Les courbes apparaîtront dès qu’un exercice aura été fait sur 2 séances.</div>';
+  if(one.length)h+=`<p class="xs muted" style="margin-top:12px">Une seule séance pour l’instant, pas encore de courbe : ${one.sort((a,b)=>a.localeCompare(b)).map(esc).join(' · ')}</p>`;
+  return h}
+A.crvM=el=>{S.crvM=el.dataset.v;render()};A.crvOpen=el=>{S.pex=el.dataset.id;S.pmode='all';S.ptab='ex';render();window.scrollTo(0,0)};
 function exProgView(){
   const ids=[...new Set(SES().flatMap(exIdsOf))].filter(exById);
   if(!ids.length)return '<div class="card muted">Termine une première séance pour voir tes courbes de progression.</div>';
