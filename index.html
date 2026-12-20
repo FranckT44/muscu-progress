@@ -93,7 +93,7 @@ header.top .topb{min-width:50px;height:46px;font-size:24px;border-radius:12px;ma
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grid button{padding:16px 4px;font-size:16px;font-weight:700;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:12px;cursor:pointer}
 #toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#2b303b;color:var(--tx);padding:10px 16px;border-radius:12px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}#toast.on{opacity:1}
 svg.chart{width:100%;height:auto;display:block}
-.chart .ln{fill:none;stroke:var(--ac);stroke-width:2.5;stroke-linejoin:round}.chart .pt{fill:var(--ac)}.chart .gr{stroke:var(--line)}.chart text{fill:var(--mu);font-size:10px}
+.chart .ln{fill:none;stroke:var(--ac);stroke-width:2.5;stroke-linejoin:round}.chart .pt{fill:var(--ac)}.chart .ph{fill:transparent;cursor:pointer}#ctip{position:fixed;z-index:9999;pointer-events:none;background:var(--ac);color:#111;font-weight:700;font-size:15px;font-family:system-ui,sans-serif;padding:5px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 4px 14px rgba(0,0,0,.45)}#ctip:after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ac)}.chart .gr{stroke:var(--line)}.chart text{fill:var(--mu);font-size:10px}
 .note{background:var(--card2);padding:8px;border-radius:8px;margin-top:6px}
 .exr{padding:10px 0;border-top:1px solid var(--line)}.mini{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;font-size:13px}
 table.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{text-align:left;color:var(--mu);font-weight:600;font-size:11px}.tbl td,.tbl th{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
@@ -149,8 +149,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.28.0',APP_DATE='20/12/2026';
+const APP_VERSION='2.28.1',APP_DATE='20/12/2026';
 const CHANGELOG=[
+ ['2.28.1','20/12/2026',['Courbes : la date et la valeur d’un point s’affichent maintenant dans une étiquette au-dessus du point (et non plus sous le curseur), au survol à la souris comme au toucher sur téléphone. La zone sensible autour de chaque point est élargie']],
  ['2.28.0','20/12/2026',['Progrès : nouvel onglet « 📈 Courbes » — pour chaque exercice, seulement son nom et la courbe de sa progression depuis la première séance enregistrée, classés par groupe musculaire. Deux vues : meilleure série (1RM estimé, reps ou secondes) ou volume par séance. Toucher une courbe ouvre le détail de l’exercice. Les séances de récupération à 70 % ne sont pas tracées']],
  ['2.27.2','20/12/2026',['Charges : tout est désormais au pas de 0,5 (kg ou plaques). Les charges pré-remplies et calculées sont arrondies au demi le plus proche, et une valeur saisie comme 13,75 est arrondie automatiquement (ici à 14). L’historique déjà enregistré n’est pas modifié']],
  ['2.27.1','20/12/2026',['Programme allégé : les fentes et le hip hinge alternent maintenant d’une séance à l’autre. Le WO 1 allégé garde le hip hinge et reçoit le leg extension ; les fentes passent dans le WO 2 allégé']],
@@ -415,13 +416,18 @@ const kpi=(l,v,d='')=>`<div class="kpi"><div class="kv">${v}</div><div class="kl
 function exOptions(sel){const g={},cc=isCali(S.draft)||isCali(exById(sel));db.exercises.filter(e=>isCali(e)===cc).forEach(e=>(g[e.muscle]=g[e.muscle]||[]).push(e));return Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(m=>`<optgroup label="${esc(m)}">${g[m].sort((a,b)=>a.name.localeCompare(b.name)).map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}
 const bandOptions=sel=>db.settings.bands.map(b=>`<option value="${esc(b.name)}" ${b.name===sel?'selected':''}>${esc(b.name)} (${fmtNum(b.kg)} kg)</option>`).join('');
 const restOptions=sel=>[...new Set([...db.settings.timers,+sel].filter(x=>x>0))].sort((a,b)=>a-b).map(s=>`<option value="${s}" ${s===+sel?'selected':''}>${fmtDur(s)}</option>`).join('');
+(()=>{let tip=null,cur=null,t0=0;const hide=()=>{if(tip)tip.remove();tip=null;cur=null},show=t=>{if(cur===t)return;hide();cur=t;t0=Date.now();tip=document.createElement('div');tip.id='ctip';tip.textContent=t.dataset.tip;document.documentElement.appendChild(tip);const r=t.getBoundingClientRect(),w=tip.offsetWidth/2+6;let x=r.left+r.width/2;x=Math.max(w,Math.min(innerWidth-w,x));let y=r.top+r.height/2-12;if(y-tip.offsetHeight<4){y=r.bottom+tip.offsetHeight+10}tip.style.left=x+'px';tip.style.top=y+'px'};
+  const isP=e=>e.target&&e.target.classList&&e.target.classList.contains('ph');
+  document.addEventListener('pointerover',e=>{if(isP(e))show(e.target)},true);document.addEventListener('pointerout',e=>{if(isP(e)&&e.pointerType==='mouse')hide()},true);
+  document.addEventListener('click',e=>{if(isP(e)){e.stopPropagation();e.preventDefault();cur=null;show(e.target)}else hide()},true);
+  addEventListener('scroll',()=>{if(Date.now()-t0>350)hide()},true)})();
 function chart(pts,fmt=fmtNum,H0=170){
   if(pts.length<2)return '<p class="xs muted">La courbe apparaîtra dès la 2ᵉ séance.</p>';
   const W=340,H=H0,L=42,R=10,T=12,B=24;const ys=pts.map(p=>p.y);let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.12;const pos=Math.min(...ys)>=0;mn-=pd;mx+=pd;if(pos&&mn<0)mn=0;
   const x=i=>L+(W-L-R)*i/(pts.length-1),y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));let g='';
   for(let k=0;k<=3;k++){const v=mn+(mx-mn)*k/3;g+=`<line class="gr" x1="${L}" x2="${W-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${L-5}" y="${(y(v)+3).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`}
   const d=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join('');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}<path class="ln" d="${d}"/>${pts.map((p,i)=>`<circle class="pt" cx="${x(i).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="3.5"><title>${esc(p.label)} : ${fmt(p.y)}</title></circle>`).join('')}<text x="${L}" y="${H-6}">${esc(pts[0].label)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${esc(pts[pts.length-1].label)}</text></svg>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}<path class="ln" d="${d}"/>${pts.map((p,i)=>`<circle class="pt" cx="${x(i).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="3.5"/><circle class="ph" cx="${x(i).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="11" data-tip="${esc(p.label)} · ${esc(fmt(p.y))}"/>`).join('')}<text x="${L}" y="${H-6}">${esc(pts[0].label)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${esc(pts[pts.length-1].label)}</text></svg>`;
 }
 
 /* ================= UI de base ================= */
