@@ -148,8 +148,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.27.1',APP_DATE='20/12/2026';
+const APP_VERSION='2.27.2',APP_DATE='20/12/2026';
 const CHANGELOG=[
+ ['2.27.2','20/12/2026',['Charges : tout est désormais au pas de 0,5 (kg ou plaques). Les charges pré-remplies et calculées sont arrondies au demi le plus proche, et une valeur saisie comme 13,75 est arrondie automatiquement (ici à 14). L’historique déjà enregistré n’est pas modifié']],
  ['2.27.1','20/12/2026',['Programme allégé : les fentes et le hip hinge alternent maintenant d’une séance à l’autre. Le WO 1 allégé garde le hip hinge et reçoit le leg extension ; les fentes passent dans le WO 2 allégé']],
  ['2.27.0','20/12/2026',['Nouveau programme « WO 1 / WO 2 allégé » : 10 exercices × 3 tours par séance au lieu de 15 (30 séries, environ 70–75 min), mêmes groupes musculaires, aucun exercice commun entre les deux séances, tractions supination pour les biceps en WO 2. L’ancien programme WO 1 / WO 2 est conservé mais désactivé (réactivable dans Programmes)','Structure « 2 × échec + RP » : en mode Normal, les charges sont maintenant calculées pour des séries courtes (8 reps visées par défaut, 6 ou 10 au choix au démarrage) au lieu de reprendre les charges habituelles, trop légères pour l’échec']],
  ['2.26.4','18/12/2026',['Fentes : les reps sont un total en alternant les jambes (30 = 15 à gauche + 15 à droite). L’appli n’affiche plus « par côté » ni « G puis D » sur cet exercice ; l’historique et les records ne changent pas, les chiffres étaient déjà saisis ainsi']],
@@ -560,7 +561,8 @@ function resumeFor(){const st=db.settings,p=db.sessions[db.sessions.length-1];if
   if(p.resume&&p.resume.lvl<(p.resume.n||1))return {lvl:p.resume.lvl+1,n:p.resume.n,gap:p.resume.gap,pct:Math.round(p.resume.pct/2)};return null}
 const modeById=id=>db.settings.repModes.find(m=>m.id===id)||db.settings.repModes[0];
 function nextMode(p){if(!p||!p.rotate||!(p.rotModes||[]).length)return null;const ids=p.rotModes.filter(id=>db.settings.repModes.some(m=>m.id===id));if(!ids.length)return null;const last=[...db.sessions].reverse().find(s=>s.programId===p.id&&s.mode);const i=last?ids.indexOf(last.mode.id):-1;return modeById(ids[(i+1)%ids.length])}
-const f2Reps=()=>{const v=+db.settings.f2Reps;return v>=3&&v<=20?v:8};A.optF2r=el=>{db.settings.f2Reps=+el.dataset.v;save();modal(optsHtml())};
+const f2Reps=()=>{const v=+db.settings.f2Reps;return v>=3&&v<=20?v:8};document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('ld5')&&t.value!==''&&isFinite(+t.value)){const v=r05(Math.max(0,+t.value));if(v!==+t.value){t.value=v;toast('Charge arrondie à '+String(v).replace('.',',')+' (pas de 0,5)')}}},true);
+A.optF2r=el=>{db.settings.f2Reps=+el.dataset.v;save();modal(optsHtml())};
 const stL=st=>st==='eq'?'égales':st==='f2'?'2 × échec + rest-pause':'dégressives';const stOn=m=>!!m&&(!!m.reps||m.struct==='eq'||m.struct==='f2');
 function adaptTarget(str,n,R,struct){if(struct==='f2')return Array(Math.max(1,n)).fill('échec').join('/');const p=String(str||'').split('/').map(x=>x.trim()).filter(Boolean);const nums=p.map(x=>+firstNum(x)||0);const first=nums.find(v=>v>0)||0;const base=R||first;if(!base)return str;
   if(struct==='eq')return Array(n).fill(base).join('/');if(!R)return str;const out=[];for(let i=0;i<n;i++){const src=p[Math.min(i,p.length-1)]||'';if(/chec/i.test(src))out.push('échec');else out.push(Math.max(1,Math.round((+firstNum(src)||first)*R/first)))}return out.join('/')}
@@ -625,8 +627,8 @@ function prefill(b,ii,ri){const it=b.items[ii];const ex=exById(it.exId)||{};cons
     if(M.struct!=='eq'&&M.struct!=='f2'&&ri>0){const l0=last&&(last.sets.find(s=>s.ri===0)||last.sets[0]);const lr=ls;const a=l0&&effKg(l0),c=lr&&effKg(lr);l*=a>0&&c>0?Math.min(1,c/a):Math.pow(.85,ri)}
     if(R)l*=1-R.pct/100;const tr=+firstNum(tgtFor(it,ri));
     const ld=Math.max(0,l/exMul(ex)-bw);return {reps:tr||(M.struct==='f2'&&+M.reps?+M.reps:ls?ls.reps:''),load:usesBands(ex)?'':r05(ld),band:usesBands(ex)?bandCombo(ld):''}}}
-  const rk=R&&R.rec?1-R.pct/100:0,rr=v=>rk&&kind(ex)!=='load'&&+v>0?Math.max(1,Math.round(+v*rk)):v,rb=v=>{if(!rk||!v||!usesBands(ex))return v;const c=bandCombo(bandKg(v)*rk);return c||v};
-  return {reps:rr(ls?ls.reps:firstNum(tgtFor(it,ri))||(prev?prev.reps:'')),load:ls?scl(ls.load):prev?prev.load:def,band:rb((ls&&ls.band)||(prev&&prev.band)||it.band||'')}}
+  const k5=v=>kind(ex)==='load'&&!usesBands(ex)&&v!==''&&v!=null&&+v>0?r05(+v):v;const rk=R&&R.rec?1-R.pct/100:0,rr=v=>rk&&kind(ex)!=='load'&&+v>0?Math.max(1,Math.round(+v*rk)):v,rb=v=>{if(!rk||!v||!usesBands(ex))return v;const c=bandCombo(bandKg(v)*rk);return c||v};
+  return {reps:rr(ls?ls.reps:firstNum(tgtFor(it,ri))||(prev?prev.reps:'')),load:k5(ls?scl(ls.load):prev?prev.load:def),band:rb((ls&&ls.band)||(prev&&prev.band)||it.band||'')}}
 function bestRm(exId,before){let b=0;db.sessions.forEach(s=>{if(s.start>=before)return;exSets(s,exId).forEach(st=>{const v=rm(effKg(st),st.reps);if(v>b)b=v})});return b}
 function targetHint(it,ex,ri){if(kind(ex)!=='load'||db.active.resume)return '';const t=+firstNum(tgtFor(it,ri));if(!t)return '';const b=bestRm(it.exId,db.active.start);if(!b)return '';const bw=barW(ex),lt=loadFor(b,t);return `<div class="xs muted">🎯 Charge théorique pour ${t} reps : <b>${fmtNum(r05(lt))}${U(ex)}</b>${ex.x2?` au total, soit <b>${fmtNum(r05(lt/2))} kg par haltère</b>`:''}${bw?` barre comprise, soit <b>${fmtNum(r05(Math.max(0,lt-bw)))} kg</b> de disques`:''} (1RM est. ${fmtNum(b)}${U(ex)})</div>`}
 function progressHint(it,last){if(!last)return '';const ex=exById(it.exId)||{};let n=0,ok=true;last.sets.forEach(s=>{const t=+firstNum(tgtFor(it,s.ri));if(t){n++;if((+s.reps||0)<t)ok=false}});if(n&&ok)return ex.equip==='pdc'?'💡 Objectif atteint la dernière fois → ajoute des reps, du lest ou ralentis le tempo':ex.equip==='elastique'?'💡 Objectif atteint la dernière fois → passe à l’élastique supérieur':'💡 Objectif atteint la dernière fois → augmente la charge';return ''}
@@ -634,7 +636,7 @@ function loadField(ex,id,pf){
   if(usesBands(ex)&&ex.mode!=='time')return `<label class="fld"><span>Élastiques${barW(ex)?` <i>(+ barre ${fmtNum(barW(ex))})</i>`:''} <b id="${id}k">${pf.band?'= '+fmtNum(bandKg(pf.band))+' kg':''}</b></span><input id="${id}b" value="${esc(pf.band||'')}" placeholder="ex. 25+10"></label>`;
   if(isBW(ex)&&ex.mode!=='time')return `<label class="fld"><span>Coef. ${ex.equip==='trx'?'TRX':'PDC'}</span><input type="number" inputmode="decimal" step="0.05" id="${id}" value="${esc(pf.load||1)}" title="${ex.equip==='trx'?'0,5 presque debout · 0,75 à 45° · 1 horizontal · 1,15 pieds surélevés':'1 = poids du corps · 0,75 = assisté · gilet : coche la case, le coefficient gilet s’ajoute tout seul'}"></label>`;
   const lest=ex.mode==='time';
-  return `<label class="fld"><span>${lest?'Lest kg':isPl(ex)?'Plaques':barW(ex)?'Disques kg <i>(+ barre '+fmtNum(barW(ex))+')</i>':ex.x2?'Charge kg <i>par haltère</i>':'Charge kg'}</span><input type="number" inputmode="decimal" step="${isPl(ex)?'any':'0.5'}" id="${id}" value="${pf.load===0&&lest?'':esc(pf.load)}" placeholder="${lest?'0':''}"></label>`;
+  return `<label class="fld"><span>${lest?'Lest kg':isPl(ex)?'Plaques':barW(ex)?'Disques kg <i>(+ barre '+fmtNum(barW(ex))+')</i>':ex.x2?'Charge kg <i>par haltère</i>':'Charge kg'}</span><input type="number" inputmode="decimal" step="0.5" min="0" class="ld5" id="${id}" value="${pf.load===0&&lest?'':esc(pf.load)}" placeholder="${lest?'0':''}"></label>`;
 }
 function blockCard(b,bi){
   const a=db.active,done=b.log.length,complete=done>=b.sets,single=b.type==='single',L=ii=>single?'':String.fromCharCode(65+ii)+'. ';
@@ -679,7 +681,7 @@ A.validate=el=>{
   autoResume();const bi=+el.dataset.bi,a=db.active,b=a.blocks[bi],round=[];
   const rpItems=[];
   for(let ii=0;ii<b.items.length;ii++){const it=b.items[ii];const rv=$(`#r-${bi}-${ii}`).value;if(rv===''||+rv<=0){round.push(null);continue}
-    const lEl=$(`#l-${bi}-${ii}`),bEl=$(`#l-${bi}-${ii}b`);round.push({exId:it.exId,reps:+rv,load:lEl&&lEl.value!==''?+lEl.value:0,band:bEl?bEl.value:'',rp:[],...($(`#flc-${bi}-${ii}`)?.checked?{fail:true}:{}),...($(`#vsc-${bi}-${ii}`)?.checked&&vestKg()>0?{vest:vestKg(),...(isBW(exById(it.exId)||{})&&(exById(it.exId)||{}).mode!=='time'?{vc:vestCoef()}:{})}:{})});if($(`#rpc-${bi}-${ii}`)?.checked){const xr=[$(`#rpi-${bi}-${ii}`)?.value,$(`#rpj-${bi}-${ii}`)?.value].map(Number).filter(v=>v>0);if(xr.length)round[ii].rp=xr;else rpItems.push(ii)}}
+    const lEl=$(`#l-${bi}-${ii}`),bEl=$(`#l-${bi}-${ii}b`);round.push({exId:it.exId,reps:+rv,load:lEl&&lEl.value!==''?(lEl.classList.contains('ld5')?r05(+lEl.value):+lEl.value):0,band:bEl?bEl.value:'',rp:[],...($(`#flc-${bi}-${ii}`)?.checked?{fail:true}:{}),...($(`#vsc-${bi}-${ii}`)?.checked&&vestKg()>0?{vest:vestKg(),...(isBW(exById(it.exId)||{})&&(exById(it.exId)||{}).mode!=='time'?{vc:vestCoef()}:{})}:{})});if($(`#rpc-${bi}-${ii}`)?.checked){const xr=[$(`#rpi-${bi}-${ii}`)?.value,$(`#rpj-${bi}-${ii}`)?.value].map(Number).filter(v=>v>0);if(xr.length)round[ii].rp=xr;else rpItems.push(ii)}}
   if(!round.some(Boolean)){toast('Saisis au moins un nombre de répétitions');return}
   b.log.push(round);
   if(rpItems.length){const sec=Math.max(...rpItems.map(ii=>+b.items[ii].rpSec||db.settings.rpSec));a.pendingRP={bi,ri:b.log.length-1,items:rpItems,sec};save();render();startTimer(sec,'Rest-pause ⚡')}
