@@ -155,8 +155,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.30.0',APP_DATE='22/12/2026';
+const APP_VERSION='2.30.1',APP_DATE='22/12/2026';
 const CHANGELOG=[
+ ['2.30.1','22/12/2026',['Exercices aux élastiques : les boutons +5, +10, +25… et ⌫ sont maintenant aussi présents quand on corrige une série déjà enregistrée, en séance comme dans l’historique. Le total en kg se met à jour en direct.']],
  ['2.30.0','22/12/2026',['Séance en cours : le cadre de saisie du tour (ou de la série) en cours est maintenant bien distinct du résumé au-dessus : bordure orange, fond teinté et étiquette « ▶ Tour 1 / 3 · à saisir ».','Pavé numérique intégré : en mode DeX (ou à la souris), cliquer dans une case de nombre ouvre un pavé à côté de la case, avec chiffres, virgule, effacer, − / + du pas de la case, « Suivant › » et OK.','Réglages › Saisie des nombres : automatique (souris), toujours (même au doigt) ou jamais.']],
  ['2.29.9','22/12/2026',['Chrono flottant : corrigé sur téléphone en vertical. La fenêtre ne dépasse plus de l’écran, elle se déplace à nouveau au doigt et ne grossit plus à chaque déplacement (le défaut venait du réglage de taille d’affichage). Elle se recale toute seule quand on tourne le téléphone.']],
  ['2.29.8','22/12/2026',['Séance en cours : le nom des exercices est plus grand et en gras, dans l’en-tête de chaque exercice comme au-dessus des cases de saisie des séries.']],
@@ -716,6 +717,7 @@ function prefill0(b,ii,ri){const it=b.items[ii];const ex=exById(it.exId)||{};con
 function bestRm(exId,before){let b=0;db.sessions.forEach(s=>{if(s.start>=before)return;exSets(s,exId).forEach(st=>{const v=rm(effKg(st),st.reps);if(v>b)b=v})});return b}
 function targetHint(it,ex,ri){if(kind(ex)!=='load'||db.active.resume)return '';const t=+firstNum(tgtFor(it,ri));if(!t)return '';const b=bestRm(it.exId,db.active.start);if(!b)return '';const bw=barW(ex),lt=loadFor(b,t);return `<div class="xs muted">🎯 Charge théorique pour ${t} reps : <b>${fmtNum(r05(lt))}${U(ex)}</b>${ex.x2?` au total, soit <b>${fmtNum(r05(lt/2))} kg par haltère</b>`:''}${bw?` barre comprise, soit <b>${fmtNum(r05(Math.max(0,lt-bw)))} kg</b> de disques`:''} (1RM est. ${fmtNum(b)}${U(ex)})</div>`}
 function progressHint(it,last){if(!last)return '';const ex=exById(it.exId)||{};let n=0,ok=true;last.sets.forEach(s=>{const t=+firstNum(tgtFor(it,s.ri));if(t){n++;if((+s.reps||0)<t)ok=false}});if(n&&ok)return ex.equip==='pdc'?'💡 Objectif atteint la dernière fois → ajoute des reps, du lest ou ralentis le tempo':ex.equip==='elastique'?'💡 Objectif atteint la dernière fois → passe à l’élastique supérieur':'💡 Objectif atteint la dernière fois → augmente la charge';return ''}
+const bandChips=(ex,t)=>usesBands(ex)&&ex.mode!=='time'?`<div class="bchips">${db.settings.bands.map(x=>`<button type="button" class="bc" data-a="bandAdd" data-t="${t}" data-v="${esc(x.name)}">+${esc(x.name)}</button>`).join('')}<button type="button" class="bc" data-a="bandClr" data-t="${t}">⌫</button></div>`:'';
 function loadField(ex,id,pf){
   if(usesBands(ex)&&ex.mode!=='time')return `<label class="fld"><span>Élastiques${barW(ex)?` <i>(+ barre ${fmtNum(barW(ex))})</i>`:''} <b id="${id}k">${pf.band?'= '+fmtNum(bandKg(pf.band))+' kg':''}</b></span><input id="${id}b" value="${esc(pf.band||'')}" placeholder="ex. 25+10"></label>`;
   if(isBW(ex)&&ex.mode!=='time')return `<label class="fld"><span>Coef. ${ex.equip==='trx'?'TRX':'PDC'}</span><input type="number" inputmode="decimal" step="0.05" id="${id}" value="${esc(pf.load||1)}" title="${ex.equip==='trx'?'0,5 presque debout · 0,75 à 45° · 1 horizontal · 1,15 pieds surélevés':'1 = poids du corps · 0,75 = assisté · gilet : coche la case, le coefficient gilet s’ajoute tout seul'}"></label>`;
@@ -824,7 +826,7 @@ function sessSetsHtml(s,id){const L=[];s.blocks.forEach((b,bi)=>b.log.forEach((r
  ${en?`<div class="xs snote tap" data-a="sExNote" data-id="${id}" style="cursor:pointer;margin-top:4px">📝 ${esc(en)} <span class="edp">✎</span></div>`:`<button class="link xs" data-a="sExNote" data-id="${id}" style="margin-top:2px">📝 Commentaire sur l’exercice</button>`}`}
 A.sSetEd=el=>{const s=db.sessions.find(x=>x.id===S.viewSession);if(!s)return;const bi=+el.dataset.bi,ri=+el.dataset.ri,ii=+el.dataset.ii,st=s.blocks[bi]&&s.blocks[bi].log[ri]&&s.blocks[bi].log[ri][ii];if(!st)return;S.sEd={bi,ri,ii};const ex=exById(st.exId)||{name:'?'};
  modal(`<h3>✎ Corriger la série</h3><div class="sm" style="margin-bottom:8px"><b>${esc(ex.name)}</b> · enregistré : ${fmtSet({...st,note:''})}</div>
- <div class="row" style="gap:8px"><label class="fld"><span>${ex.mode==='time'?'Secondes':'Répétitions'}</span><input type="number" inputmode="numeric" id="sEdR" value="${esc(st.reps)}"></label>${loadField(ex,'sEdL',{load:st.load,band:st.band})}</div>
+ <div class="row" style="gap:8px"><label class="fld"><span>${ex.mode==='time'?'Secondes':'Répétitions'}</span><input type="number" inputmode="numeric" id="sEdR" value="${esc(st.reps)}"></label>${loadField(ex,'sEdL',{load:st.load,band:st.band})}</div>${bandChips(ex,'sEdL')}
  <label class="fld"><span>Reps en rest-pause (séparées par des virgules, vide = aucune)</span><input id="sEdRP" value="${esc((st.rp||[]).join(', '))}" placeholder="ex. 5 ou 5, 3"></label>
  <label class="fld"><span>💬 Commentaire (sensations, technique, douleur, matériel…)</span><textarea id="sEdN" rows="2" placeholder="ex. dernière rep difficile, coude gauche sensible">${esc(st.note||'')}</textarea></label>
  <label class="row" style="gap:8px;align-items:center;margin:6px 0;cursor:pointer"><input type="checkbox" id="sEdF" ${st.fail?'checked':''} style="width:20px;height:20px;margin:0"><span class="sm">⛔ Série menée à l’échec</span></label>
@@ -1321,7 +1323,7 @@ document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.f&&S.draft){setPath(S.draft,el.dataset.f,val(el));if('rr' in el.dataset)render();return}
   if(S.view==='settings'&&el.closest&&el.closest('#view')&&el.id!=='fImport'&&!el.closest('#modal')){try{A.saveSettings()}catch(err){console.warn(err)}}});
 document.addEventListener('input',e=>{const el=e.target;
-  if(/^l-\d+-\d+b$/.test(el.id)){const k=$('#'+el.id.slice(0,-1)+'k');if(k)k.textContent=el.value?'= '+fmtNum(bandKg(el.value))+' kg':'';return}
+  if(/^(l-\d+-\d+|sEdL|esL)b$/.test(el.id)){const k=$('#'+el.id.slice(0,-1)+'k');if(k)k.textContent=el.value?'= '+fmtNum(bandKg(el.value))+' kg':'';return}
   if(['plS','plR','plP'].includes(el.id)){S[el.id]=el.value===''?'':+el.value;const o=$('#plOut');o.innerHTML=planOut(+o.dataset.vol,o.dataset.kind,o.dataset.u);return}
   if(el.id==='sVol'){$('#sVolV').textContent=el.value;return}
   if(el.id==='exq'){S.exq=el.value;render();const q=$('#exq');q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
@@ -1367,7 +1369,7 @@ function nextUpHtml(){const a=db.active;if(!a)return '';const bi=a.blocks.findIn
 A.editSet=el=>{const a=db.active;if(!a)return;const bi=+el.dataset.bi,ri=+el.dataset.ri,ii=+el.dataset.ii,b=a.blocks[bi];if(!b||!b.log[ri])return;const it=b.items[ii],ex=exById(it.exId)||{name:'?'},st=b.log[ri][ii]||{exId:it.exId,reps:'',load:isBW(ex)?1:'',band:'',rp:[]};
  S.edSet={bi,ri,ii};const lf=loadField(ex,'esL',{load:st.load,band:st.band});
  modal(`<h3>✎ Corriger · ${b.type==='single'?'série':'tour'} ${ri+1}</h3><div class="sm" style="margin-bottom:8px"><b>${esc(ex.name)}</b></div>
- <div class="row" style="gap:8px"><label class="fld"><span>${ex.mode==='time'?'Secondes':'Répétitions'}</span><input type="number" inputmode="numeric" id="esR" value="${esc(st.reps)}"></label>${lf}</div>
+ <div class="row" style="gap:8px"><label class="fld"><span>${ex.mode==='time'?'Secondes':'Répétitions'}</span><input type="number" inputmode="numeric" id="esR" value="${esc(st.reps)}"></label>${lf}</div>${bandChips(ex,'esL')}
  <label class="fld"><span>Reps en rest-pause (séparées par des virgules, vide = aucune)</span><input id="esRP" value="${esc((st.rp||[]).join(', '))}" placeholder="ex. 5 ou 5, 3"></label><label class="fld"><span>💬 Commentaire</span><input id="esN" value="${esc(st.note||'')}" placeholder="sensations, technique…"></label><label class="row" style="gap:8px;align-items:center;margin:4px 0;cursor:pointer"><input type="checkbox" id="esF" ${st.fail?'checked':''} style="width:20px;height:20px;margin:0"><span class="sm">⛔ Série menée à l’échec</span></label>
  <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost danger" data-a="editSetDel">Effacer cette valeur</button><span style="flex:1"></span><button class="btn ghost" data-a="closeModal">Annuler</button><button class="btn" data-a="editSetOk">Enregistrer</button></div>`)};
 A.editSetOk=()=>{const E=S.edSet,a=db.active;if(!E||!a)return;const b=a.blocks[E.bi],it=b.items[E.ii],ex=exById(it.exId)||{};const r=+$('#esR').value;if(!(r>0)){toast('Saisis un nombre de répétitions (ou « Effacer »)');return}
