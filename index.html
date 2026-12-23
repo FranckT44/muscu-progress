@@ -50,7 +50,7 @@ h2{font-size:18px;margin:2px 0 6px}h3{margin:0 0 12px}
 input,select,textarea{background:#0c0e12;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;width:100%;font-family:inherit}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);border-color:transparent}
 .chk{display:flex;gap:8px;align-items:center;font-size:15px;margin:8px 0;cursor:pointer}.chk input{width:20px;height:20px;flex:none}
-.exh{padding:8px 0 4px}.exh>b{font-size:19px;font-weight:800;line-height:1.25}.setn{font-size:15px;font-weight:800;margin-top:8px;line-height:1.25}
+.exh{padding:8px 0 4px}.exh>b{font-size:19px;font-weight:800;line-height:1.25}.setn{font-size:20px;font-weight:800;margin-top:12px;margin-bottom:2px;line-height:1.2;color:#fff}
 .hint{color:var(--ok)}
 .rpx{color:var(--ac2);font-weight:600}
 table.log{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}table.log td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
@@ -155,8 +155,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.30.1',APP_DATE='22/12/2026';
+const APP_VERSION='2.30.2',APP_DATE='23/12/2026';
 const CHANGELOG=[
+ ['2.30.2','23/12/2026',['Séance en cours : le nom des exercices dans le cadre de saisie du tour est encore agrandi (20 px, gras, blanc).']],
  ['2.30.1','22/12/2026',['Exercices aux élastiques : les boutons +5, +10, +25… et ⌫ sont maintenant aussi présents quand on corrige une série déjà enregistrée, en séance comme dans l’historique. Le total en kg se met à jour en direct.']],
  ['2.30.0','22/12/2026',['Séance en cours : le cadre de saisie du tour (ou de la série) en cours est maintenant bien distinct du résumé au-dessus : bordure orange, fond teinté et étiquette « ▶ Tour 1 / 3 · à saisir ».','Pavé numérique intégré : en mode DeX (ou à la souris), cliquer dans une case de nombre ouvre un pavé à côté de la case, avec chiffres, virgule, effacer, − / + du pas de la case, « Suivant › » et OK.','Réglages › Saisie des nombres : automatique (souris), toujours (même au doigt) ou jamais.']],
  ['2.29.9','22/12/2026',['Chrono flottant : corrigé sur téléphone en vertical. La fenêtre ne dépasse plus de l’écran, elle se déplace à nouveau au doigt et ne grossit plus à chaque déplacement (le défaut venait du réglage de taille d’affichage). Elle se recale toute seule quand on tourne le téléphone.']],
