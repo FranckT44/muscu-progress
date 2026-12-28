@@ -159,8 +159,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.31.7',APP_DATE='28/12/2026';
+const APP_VERSION='2.31.8',APP_DATE='28/12/2026';
 const CHANGELOG=[
+ ['2.31.8','28/12/2026',['Barre longue : la charge se saisit désormais en total, barre comprise, pour tous les exercices à la barre (ex. 24 kg = barre 6 + 9 de chaque côté). Plus besoin de cocher la case, elle l’est d’office.','Les anciennes séances à la barre (good morning) étaient saisies en disques seuls : elles sont converties en total (+ 6 kg) pour que le volume et les records restent identiques.']],
  ['2.31.7','28/12/2026',['Choix du jeu d’haltères (acier / plastique / les deux) : les boutons sont maintenant aussi dans le cadre de saisie du tour, juste sous la composition en disques, dans les fenêtres de correction d’une série, et ils restent visibles une fois le bloc terminé.']],
  ['2.31.6','28/12/2026',['Barre longue : nouvelle case dans la fiche d’un exercice, « charge saisie = total, barre comprise ». La composition en disques retire alors le poids de la barre (ex. 24 kg = barre 6 + 9 de chaque côté), et la barre n’est plus ajoutée une seconde fois dans les calculs.']],
  ['2.31.5','28/12/2026',['Gilet lesté sur les exercices au poids de corps : cocher « Gilet » ajuste aussitôt le nombre de reps prévu pour le même travail (ex. 16 reps sans gilet → 14 avec). Décocher remet le nombre d’origine.']],
@@ -376,6 +377,9 @@ if(!d.add3){if(!d.exercises.some(e=>e.id==='d02'))d.exercises.push({"muscle": "D
     ['mL1','mL2'].forEach(id=>{const m=d.modules.find(x=>x.id===id);if(!m)return;m.blocks.forEach((b,i)=>{if(heavy[id].includes(i)&&(+b.rest||0)<90)b.rest=90;b.items.forEach(it=>{const t=T[it.exId];if(t){it.reps=t[0];it.rp=t[1]?'last':false}})})});d.lite3=true}
   if(!d.lite4){const M={'10/8/8':'10/10/10','10/8/échec':'10/10/échec','12/10/échec':'12/12/échec'};['mL1','mL2'].forEach(id=>{const m=d.modules.find(x=>x.id===id);if(m)m.blocks.forEach(b=>b.items.forEach(it=>{if(M[it.reps])it.reps=M[it.reps]}))});d.lite4=true}
   if(!d.cyc1){d.settings.cycles=d.settings.cycles||[];const t=new Date(2026,11,20).getTime();if(!d.settings.cycles.some(c=>c.t===t)&&d.sessions.some(s=>s.start<t))d.settings.cycles.push({t,label:'Nouveau cycle (programme allégé)'});d.cyc1=true}
+  if(!d.barin1){const bk=((d.settings&&d.settings.barKg)??6)*1||0,cut=new Date(2026,11,28).getTime(),ids={};(d.exercises||[]).forEach(e=>{if(e.equip==='barre'){if(!e.barIn){ids[e.id]=1;e.barIn=true}}});
+    if(bk>0&&Object.keys(ids).length){(d.sessions||[]).forEach(se=>{if(!(se.start<cut))return;(se.blocks||[]).forEach(b=>(b.log||[]).forEach(r=>(r||[]).forEach(st=>{if(st&&ids[st.exId]&&isFinite(+st.load))st.load=Math.round((+st.load+bk)*100)/100})))});
+      (d.modules||[]).forEach(m=>(m.blocks||[]).forEach(b=>(b.items||[]).forEach(it=>{if(ids[it.exId]&&+it.load>0)it.load=Math.round((+it.load+bk)*100)/100})))}d.barin1=true}
   if(!d.tot21){const e=(d.exercises||[]).find(x=>x.id==='x15');if(e&&e.equip==='halteres'&&!e.x2&&/totale/i.test(e.notes||''))e.tot2=true;d.tot21=true}
   if(!d.kit2){const K=(d.settings&&d.settings.kits)||[],pi=K.findIndex(k=>/plast|sable/i.test(k.name||'')&&!(k.barS===''||k.barS==null)),ap=(d.exercises||[]).find(e=>e.id==='x08');if(pi>=0&&ap&&ap.equip==='halteres'&&ap.kit==null)ap.kit=String(pi);d.kit2=true}
   if(!d.kit1){const FX={'4x109;4x5;12x2;12x1,4x,5':'10x4; 5x4; 2x12; 1x12; 0,5x4','4x5; 12x2,5;4x1,25;4x,75':'5x4; 2,5x12; 1,25x4; 0,75x4'};(d.settings&&d.settings.kits||[]).forEach(k=>{const f=FX[String(k.discs||'').trim()];if(f)k.discs=f});d.kit1=true}
@@ -1277,7 +1281,7 @@ A.editEx=el=>{const tpl=S.exTpl;S.exTpl=null;S.eMoveLast=null;const e=el.dataset
   <div class="row"><label class="fld"><span>Mesure</span><select id="eMode"><option value="reps">Répétitions</option><option value="time" ${e.mode==='time'?'selected':''}>Durée (s)</option></select></label><label class="chk" style="flex:1"><input type="checkbox" id="eUni" ${e.uni?'checked':''}> Unilatéral (G puis D)</label></div>
   <label class="chk"><input type="checkbox" id="eX2" ${e.x2?'checked':''}> Charge saisie par haltère, 2 haltères (volume et 1RM × 2)</label>
   <label class="chk"><input type="checkbox" id="eT2" ${e.tot2?'checked':''}> Charge saisie = total des 2 haltères (ex. 50 = 2 × 25 kg)</label>
-  <label class="chk"><input type="checkbox" id="eBarIn" ${e.barIn?'checked':''}> Barre longue : charge saisie = total, barre comprise (ex. 24 = barre 6 + 9 de chaque côté)</label>
+  <label class="chk"><input type="checkbox" id="eBarIn" ${e.barIn||!e.id||e.equip!=='barre'?'checked':''}> Barre longue : charge saisie = total, barre comprise (ex. 24 = barre 6 + 9 de chaque côté). Décochée : tu saisis seulement les disques.</label>
   ${kitList().length>1?`<label class="fld"><span>Jeu d’haltères utilisé (exercices aux haltères)</span><select id="eKit"><option value="">Les deux jeux</option>${kitList().map(x=>`<option value="${x.i}" ${String(e.kit??'')===x.i?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}
   <div class="row"><label class="fld"><span>Charge max. de ton matériel (vide = pas de limite)</span><input type="number" inputmode="decimal" step="0.5" min="0" id="eMaxL" value="${e.maxLoad||''}"></label><label class="fld"><span>Poids du corps soulevé % (exercices PDC)</span><input type="number" inputmode="numeric" min="10" max="100" id="eBwF" value="${e.bwFrac||''}" placeholder="auto"></label></div>
   <label class="fld"><span>Notes / consignes / réglages</span><textarea id="eNotes" rows="2">${esc(e.notes)}</textarea></label>
