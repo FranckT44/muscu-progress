@@ -77,6 +77,13 @@ table.log.cur{font-size:16px;font-weight:600;line-height:1.3;background:color-mi
 .tb-btns{display:flex;gap:6px}.tb-btns button{flex:1;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:14px;cursor:pointer}
 #tbar{touch-action:none;cursor:grab}#tbar.drag{cursor:grabbing;opacity:.92;transition:none}#tbar button{cursor:pointer}#tgrip{font-size:18px;opacity:.6;margin-right:8px;cursor:grab;user-select:none}#tbar.moved{bottom:auto!important;right:auto!important;margin:0!important}
 #tbar.end{background:#123222;border-color:var(--ok);animation:pulse .6s 4}
+@keyframes blkGlow{0%,100%{background:#10301f;border-color:#2ea043;box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 0 0 rgba(63,185,80,0)}50%{background:#1f7a3f;border-color:#7ee787;box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 0 10px rgba(63,185,80,.45)}}
+#tbar.blk{border-width:3px;border-color:#3fb950;padding:15px 20px;animation:blkGlow 1s ease-in-out infinite}
+#tbar.blk #ttime{font-size:51px;color:#fff}#tbar.blk #tlabel{font-size:1.35em;font-weight:800;color:#aff5b4;text-transform:uppercase;letter-spacing:.03em;line-height:1.15}#tbar.blk #tgrip{font-size:27px}
+#tbar.blk .bar{height:12px;margin:9px 0}#tbar.blk .bar i{background:#7ee787}#tbar.blk #tnext{font-size:1.1em;color:#fff;margin:9px 0 4px}
+#tbar.blk .tb-btns button{font-size:1.4em;padding-top:12px;padding-bottom:12px}
+#tbar.blk.end{animation:blkGlow .45s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#tbar.blk{animation:none;background:#1f7a3f}}
 @keyframes pulse{50%{transform:scale(1.03)}}
 #resume{position:fixed;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top));z-index:6;background:var(--ok);color:#04140c;border:0;border-radius:999px;padding:9px 16px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
 #modal,#demo{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}#demo{z-index:40}#modal[hidden],#demo[hidden]{display:none}
@@ -126,7 +133,7 @@ body.wide .wmain,body.wide .wside{display:block}
 body.wide .wside{position:sticky;top:76px;max-height:calc(100vh / var(--z,1) - 290px);overflow:auto;padding-right:4px}
 body.wide #tbar{left:auto;right:24px;width:420px;margin:0;bottom:76px}
 #tnext{margin:6px 0 2px;line-height:1.35;color:#cfd3da}#tnext b{color:#fff}#tnext .chg{color:var(--ac);font-weight:700}
-body.wide #ttime{font-size:46px}
+body.wide #ttime{font-size:46px}body.wide #tbar.blk #ttime{font-size:69px}body.wide #tbar.blk:not(.moved){width:630px}
 body.wide nav.tabs{justify-content:center}
 body.wide nav.tabs button{flex:0 0 140px}
 body.wide .sheet{border-radius:18px;margin-bottom:calc(8vh / var(--z,1))}
@@ -159,8 +166,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.32.0',APP_DATE='28/12/2026';
+const APP_VERSION='2.32.1',APP_DATE='31/12/2026';
 const CHANGELOG=[
+ ['2.32.1','31/12/2026',['Chrono de la pause de fin de bloc : la fenêtre est agrandie d’une fois et demie (chiffres, libellé, boutons) et clignote en vert pendant toute la pause, pour la distinguer d’un repos entre deux tours.']],
  ['2.32.0','28/12/2026',['Historique : dans une séance passée, le lien « ⇄ Changer d’exercice » sous chaque exercice rattache toutes ses séries à un autre exercice (ex. soulevé de terre haltères → soulevé de terre barre). Les reps et les charges sont conservées.']],
  ['2.31.9','28/12/2026',['Exercices au poids de corps : quand tu saisis un lest en kg, le coefficient que cela représente s’affiche aussitôt à côté (ex. 44 kg sur un hip hinge → ×2,05).']],
  ['2.31.8','28/12/2026',['Barre longue : la charge se saisit désormais en total, barre comprise, pour tous les exercices à la barre (ex. 24 kg = barre 6 + 9 de chaque côté). Plus besoin de cocher la case, elle l’est d’office.','Les anciennes séances à la barre (good morning) étaient saisies en disques seuls : elles sont converties en total (+ 6 kg) pour que le volume et les records restent identiques.']],
@@ -568,17 +576,17 @@ function tbK(){try{const p=document.createElement('div');p.style.cssText='positi
 function tbPlace(tb,x,y,w){const k=tbK(),W=document.documentElement.clientWidth||innerWidth,H=innerHeight;w=Math.min(Math.max(w||0,200),W-8);tb.style.width=(w/k)+'px';const r=tb.getBoundingClientRect(),h=r.height;x=Math.min(Math.max(4,x),Math.max(4,W-r.width-4));y=Math.min(Math.max(4,y),Math.max(4,H-h-4));tb.style.left=(x/k)+'px';tb.style.top=(y/k)+'px'}
 function tbApply(){const tb=$('#tbar');if(!tb||tb.hidden)return;let P=null;try{P=JSON.parse(localStorage.getItem(TBK)||'null')}catch(_){}
  if(!P||!(P.x>=0)||!(P.y>=0)){tb.classList.remove('moved');tb.style.left=tb.style.top=tb.style.width='';return}
- tb.classList.add('moved');const W=document.documentElement.clientWidth||innerWidth;tbPlace(tb,P.x*W,P.y*innerHeight,P.w||tb.getBoundingClientRect().width)}
+ tb.classList.add('moved');const W=document.documentElement.clientWidth||innerWidth;tbPlace(tb,P.x*W,P.y*innerHeight,(P.w||tb.getBoundingClientRect().width)*(tb.classList.contains('blk')?1.5:1))}
 (function(){const tb=$('#tbar');if(!tb)return;let d=null;
  tb.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.button>0)return;const r=tb.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,moved:false,id:e.pointerId,x0:e.clientX,y0:e.clientY}});
  addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.moved){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<6)return;d.moved=true;tb.classList.add('drag','moved');try{tb.setPointerCapture(d.id)}catch(_){}}
   tbPlace(tb,e.clientX-d.dx,e.clientY-d.dy,d.w);e.preventDefault()},{passive:false});
- const end=e=>{if(!d||e.pointerId!==d.id)return;if(d.moved){tb.classList.remove('drag');const r=tb.getBoundingClientRect(),W=document.documentElement.clientWidth||innerWidth;try{localStorage.setItem(TBK,JSON.stringify({x:r.left/W,y:r.top/innerHeight,w:Math.round(r.width)}))}catch(_){}}d=null};
+ const end=e=>{if(!d||e.pointerId!==d.id)return;if(d.moved){tb.classList.remove('drag');const r=tb.getBoundingClientRect(),W=document.documentElement.clientWidth||innerWidth;try{localStorage.setItem(TBK,JSON.stringify({x:r.left/W,y:r.top/innerHeight,w:Math.round(r.width/(tb.classList.contains('blk')?1.5:1))}))}catch(_){}}d=null};
  addEventListener('pointerup',end);addEventListener('pointercancel',end);
  tb.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;try{localStorage.removeItem(TBK)}catch(_){}tbApply();toast('Chrono remis à sa place')});
  addEventListener('resize',tbApply);addEventListener('orientationchange',()=>setTimeout(tbApply,250))})();
-function startTimer(sec,label='Repos'){sec=+sec;if(!(sec>0))return;if(db.active&&db.active.past&&label!=='manuel')return;unlockAudio();Object.assign(T,{dur:sec,end:Date.now()+sec*1000,running:true,paused:false,label,beeped:{},hideAt:0,chain:null});const tb=$('#tbar');tb.hidden=false;tbApply();try{const nx=$('#tnext'),tx=label==='Transition'&&exById(S.transNx),h=label==='manuel'?'':tx?`Ensuite : <b>${esc(tx.name)}</b> — ${esc(exGear(tx,null))}`:nextUpHtml();nx.innerHTML=h;nx.hidden=!h}catch(_){}tb.classList.remove('end');paintTimer()}
-function stopTimer(){T.chain=null;T.running=false;T.hideAt=0;$('#tbar').hidden=true}
+function startTimer(sec,label='Repos'){sec=+sec;if(!(sec>0))return;if(db.active&&db.active.past&&label!=='manuel')return;unlockAudio();Object.assign(T,{dur:sec,end:Date.now()+sec*1000,running:true,paused:false,label,beeped:{},hideAt:0,chain:null});const tb=$('#tbar');tb.hidden=false;tb.classList.toggle('blk',/fin de bloc|exercice suivant/i.test(label));tbApply();try{const nx=$('#tnext'),tx=label==='Transition'&&exById(S.transNx),h=label==='manuel'?'':tx?`Ensuite : <b>${esc(tx.name)}</b> — ${esc(exGear(tx,null))}`:nextUpHtml();nx.innerHTML=h;nx.hidden=!h}catch(_){}tb.classList.remove('end');paintTimer()}
+function stopTimer(){T.chain=null;T.running=false;T.hideAt=0;$('#tbar').hidden=true;$('#tbar').classList.remove('blk')}
 const tRem=()=>T.paused?T.rem:(T.end-Date.now())/1000;
 function paintTimer(){if($('#tbar').hidden)return;const r=T.running?Math.max(0,tRem()):0;$('#ttime').textContent=T.running?fmtTime(Math.ceil(r)):'GO !';$('#tlabel').textContent=T.running?T.label+(T.paused?' (pause)':''):'Repos terminé 💪';$('#tprog').style.width=(T.running?(1-r/T.dur)*100:100)+'%';$('#tpause').textContent=T.paused?'▶':'⏸'}
 setInterval(()=>{
