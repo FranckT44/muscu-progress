@@ -109,6 +109,7 @@ input.npon{outline:2px solid var(--ac)!important;outline-offset:1px}
 .aidd{margin-top:6px}.aidd>summary{font-size:13px;color:var(--ac2);cursor:pointer;padding:3px 0}.aidd>summary b{color:var(--tx);margin-left:4px}
 .discl{margin-top:5px;line-height:1.35}
 .kitp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.kitp .bc.on{background:var(--ac);color:#111;border-color:var(--ac);font-weight:700}
+.cycr{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:.85em;color:var(--tx)}
 #ctip{position:fixed;z-index:9999;pointer-events:none;background:var(--ac);color:#111;font-weight:700;font-size:15px;font-family:system-ui,sans-serif;padding:5px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 4px 14px rgba(0,0,0,.45)}#ctip:after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ac)}.chart .gr{stroke:var(--line)}.chart text{fill:var(--mu);font-size:10px}
 .note{background:var(--card2);padding:8px;border-radius:8px;margin-top:6px}
 .exr{padding:10px 0;border-top:1px solid var(--line)}.mini{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;font-size:13px}
@@ -166,8 +167,9 @@ body.xwide .cols{column-count:3}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='2.33.1',APP_DATE='31/12/2026';
+const APP_VERSION='2.33.2',APP_DATE='31/12/2026';
 const CHANGELOG=[
+ ['2.33.2','31/12/2026',['Records : en plus des records absolus (depuis le tout début), l’appli signale maintenant les « records du cycle », c’est-à-dire les meilleures performances depuis le dernier repère 🚩 de nouveau cycle (le 20/12 pour le programme allégé). Les séances plus courtes ne sont plus comparées aux volumes de l’ancien programme.']],
  ['2.33.1','31/12/2026',['Bouton ⏱ Chrono : nouvelle section « Pause de fin de bloc ». Un gros bouton vert lance à la demande le grand chrono vert clignotant, avec la durée de pause du bloc en cours (ou 2, 3, 4, 5 minutes au choix).']],
  ['2.33.0','31/12/2026',['Nouvelle séance « WO 3 allégé », ajoutée au programme allégé qui passe à trois séances par semaine (WO 1 → WO 2 → WO 3). Elle travaille ce que les deux autres laissent de côté : squat goblet, dips buste penché, mollets · rowing haltère, tirage poulie basse pecs, curl banc incliné · extension triceps arrière, planche latérale, hyperextension.','En déplacement, les remplaçants de la WO 3 sont préréglés (squat barre + élastiques, pompes, rowing TRX, écarté et curl élastique, extension nuque élastique).']],
  ['2.32.1','31/12/2026',['Chrono de la pause de fin de bloc : la fenêtre est agrandie d’une fois et demie (chiffres, libellé, boutons) et clignote en vert pendant toute la pause, pour la distinguer d’un repos entre deux tours.']],
@@ -458,7 +460,9 @@ function exStats(sets,exId){
   return {kind:k,volume,best,reps,sets:sets.length,bestLabel:{load:isPl(ex)?'1RM estimé (plaques)':'1RM estimé (kg)',reps:'Meilleure série (reps × coef)',time:'Max (s)'}[k],volLabel:{load:isPl(ex)?'Volume (plaques × reps)':'Volume (kg × reps)',reps:'Volume (reps × coef)',time:'Temps total (s)'}[k]};
 }
 function recMap(s){const out={};exIdsOf(s).forEach(id=>{const prev=db.sessions.filter(x=>x.start<s.start&&exSets(x,id).length);if(!prev.length)return;const cur=exStats(exSets(s,id),id);const pb=Math.max(...prev.map(x=>exStats(exSets(x,id),id).best)),pv=Math.max(...prev.map(x=>exStats(exSets(x,id),id).volume));const n=exById(id)?.name||'?';
-  if(cur.best>pb&&fmtNum(cur.best)!==fmtNum(pb))out[id]=`${cur.bestLabel.toLowerCase()} <b>${fmtNum(cur.best)}</b> (ancien ${fmtNum(pb)})`;else if(cur.volume>pv&&fmtNum(cur.volume)!==fmtNum(pv))out[id]=`volume <b>${fmtNum(cur.volume)}</b> (ancien ${fmtNum(pv)})`});return out}
+  if(cur.best>pb&&fmtNum(cur.best)!==fmtNum(pb))out[id]=`${cur.bestLabel.toLowerCase()} <b>${fmtNum(cur.best)}</b> (ancien ${fmtNum(pb)})`;else if(cur.volume>pv&&fmtNum(cur.volume)!==fmtNum(pv))out[id]=`volume <b>${fmtNum(cur.volume)}</b> (ancien ${fmtNum(pv)})`;
+  else{const cs=Math.max(0,...(db.settings.cycles||[]).map(c=>c.t).filter(t=>t<=s.start));if(!cs)return;const pc=prev.filter(x=>x.start>=cs&&!(x.resume&&x.resume.rec));if(!pc.length)return;const cb=Math.max(...pc.map(x=>exStats(exSets(x,id),id).best)),cv=Math.max(...pc.map(x=>exStats(exSets(x,id),id).volume));
+    if(cur.best>cb&&fmtNum(cur.best)!==fmtNum(cb))out[id]=`<span class="cycr">du cycle</span> · ${cur.bestLabel.toLowerCase()} <b>${fmtNum(cur.best)}</b> (ancien ${fmtNum(cb)})`;else if(cur.volume>cv&&fmtNum(cur.volume)!==fmtNum(cv))out[id]=`<span class="cycr">du cycle</span> · volume <b>${fmtNum(cur.volume)}</b> (ancien ${fmtNum(cv)})`}});return out}
 function recordsOf(s){const m=recMap(s);return Object.keys(m).map(id=>`${esc(exById(id)?.name||'?')} : ${m[id]}`)}
 function sessionTotals(s){let sets=0,reps=0,volume=0,volPl=0,tsec=0;setsOf(s).forEach(st=>{sets++;const ex=exById(st.exId)||{};const k=kind(ex);const tot=(+st.reps||0)+(st.rp||[]).reduce((a,b)=>a+b,0);if(k!=='time')reps+=tot;else tsec+=tot*(ex.uni?2:1);if(k==='load'){if(isPl(ex))volPl+=effKg(st)*tot;else volume+=effKg(st)*tot}});return {sets,reps,volume,volPl,tsec}}
 const modeKey=x=>(x&&x.mode&&x.mode.id||'normal')+'|'+(x&&x.mode&&x.mode.struct||'deg');
